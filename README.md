@@ -45,13 +45,6 @@
 | `ZAIMANHUA_USERNAME_4` | 账号4用户名/手机号 | `ZAIMANHUA_PASSWORD_4` | 账号4密码 |
 | `ZAIMANHUA_USERNAME_5` | 账号5用户名/手机号 | `ZAIMANHUA_PASSWORD_5` | 账号5密码 |
 
-> 支持的工作流：
-> - Zaimanhua Daily Tasks
-> - Zaimanhua Auto Check-in
-> - Daily Comment plus
-> - Daily Watch
-> - National Day Lottery
-
 ### 方式二：手动配置 Cookie
 
 | Secret 名称 | 说明 |
