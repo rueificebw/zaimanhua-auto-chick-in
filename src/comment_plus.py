@@ -1,3 +1,4 @@
+import struct
 import time
 import random
 import requests
@@ -15,6 +16,9 @@ MAX_RETRIES = 3
 COMMENT_TASK_ID = 14
 COMMENT_SKIPPED = 'skipped'
 CLIENT_ID = None
+STATIC_INDEX_BASE = "https://zmh.shadows.de5.net"
+FALLBACK_COMIC_ID_MIN = 4
+FALLBACK_COMIC_ID_MAX = 90125
 
 COMMENTS = [
     "(゜∀゜*)",
@@ -156,6 +160,66 @@ def get_source_comic_ids(cookie_str):
     return comic_ids
 
 
+def parse_static_comic_ids(data):
+    """解析静态站 meta-core 漫画ID"""
+    if data[:4] != b"ZMHc":
+        raise ValueError("meta-core magic 不匹配")
+    version, = struct.unpack_from("<H", data, 4)
+    if version != 1:
+        raise ValueError(f"meta-core version 不支持：{version}")
+    count = struct.unpack_from("<I", data, 8)[0]
+    ids = []
+    pos = 16
+    comic_id = 0
+    for _ in range(count):
+        value = 0
+        shift = 0
+        while True:
+            if pos >= len(data):
+                raise ValueError("meta-core ids varint 截断")
+            byte = data[pos]
+            pos += 1
+            value |= (byte & 0x7F) << shift
+            if not (byte & 0x80):
+                break
+            shift += 7
+            if shift > 28:
+                raise ValueError("meta-core ids varint 过长")
+        comic_id += value
+        ids.append(comic_id)
+    return ids
+
+
+def get_static_comic_ids():
+    """从静态站获取漫画ID列表"""
+    resp = requests.get(f"{STATIC_INDEX_BASE}/assets/manifest.json", timeout=15)
+    resp.raise_for_status()
+    meta_core = resp.json().get("assets", {}).get("metaCore") or {}
+    path = meta_core.get("path")
+    if not path:
+        raise ValueError("manifest 缺少 metaCore")
+    resp = requests.get(f"{STATIC_INDEX_BASE}/{path.lstrip('/')}", timeout=30)
+    resp.raise_for_status()
+    return parse_static_comic_ids(resp.content)
+
+
+def get_random_comic_ids(max_attempts):
+    """从静态站随机选漫画ID，失败则回退随机范围"""
+    try:
+        comic_ids = [str(comic_id) for comic_id in get_static_comic_ids()]
+        if comic_ids:
+            random.shuffle(comic_ids)
+            print(f"  从静态站获取到 {len(comic_ids)} 本漫画")
+            return comic_ids[:max_attempts]
+        print("  静态站漫画列表为空，改用随机漫画ID")
+    except Exception as e:
+        print(f"  静态站获取漫画失败，改用随机漫画ID: {e}")
+    return [
+        str(random.randint(FALLBACK_COMIC_ID_MIN, FALLBACK_COMIC_ID_MAX))
+        for _ in range(max_attempts)
+    ]
+
+
 def get_comment_comic_candidates(cookie_str, user_level, max_attempts=10):
     if user_level <= 3:
         print("  账号等级低于lv4，从首页、排行榜、最近更新获取漫画")
@@ -168,15 +232,9 @@ def get_comment_comic_candidates(cookie_str, user_level, max_attempts=10):
         comic_candidates = comic_candidates[:max_attempts]
         if not comic_candidates:
             print("  获取漫画失败，改用随机漫画ID")
-            comic_candidates = [
-                str(random.randint(4, 89138))
-                for _ in range(max_attempts)
-            ]
+            comic_candidates = get_random_comic_ids(max_attempts)
     else:
-        comic_candidates = [
-            str(random.randint(4, 89138))
-            for _ in range(max_attempts)
-        ]
+        comic_candidates = get_random_comic_ids(max_attempts)
     return comic_candidates
 
 
