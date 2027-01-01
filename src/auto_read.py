@@ -7,18 +7,16 @@ from utils import (
     claim_task_reward,
 )
 
-# 配置
 API_BASE = "https://v4api.zaimanhua.com/app/v1"
 USER_AGENT = 'okhttp/4.9.3'
 
-# 阅读参数
-RANDOM_COMIC_COUNT = 5   # 随机选择漫画数量
-READ_PAGE_COUNT = 2      # 每本漫画阅读页数
+RANDOM_COMIC_COUNT = 5
+READ_PAGE_COUNT = 2
 READ_TASK_ID = 13        # 阅读任务ID (海螺小姐)
 
 
 class ZaimanhuaReader:
-    """在漫画阅读器 - 支持获取多源漫画并随机阅读"""
+    """漫画阅读器"""
 
     def __init__(self, cookie_str, debug=False):
         self.cookie_str = cookie_str
@@ -35,10 +33,7 @@ class ZaimanhuaReader:
         return self.token
 
     def check_read_task_status(self):
-        """检查阅读任务状态，返回 (status_code, status_desc)
-
-        状态值: 1=未完成, 2=可领取, 3=已完成(奖励已领), None=无法获取
-        """
+        """检查阅读任务状态（1=未完成，2=可领取，3=已完成）"""
         url = "https://i.zaimanhua.com/lpi/v1/task/list"
         try:
             resp = requests.get(url, headers=self.headers, timeout=10)
@@ -79,20 +74,19 @@ class ZaimanhuaReader:
         return None
 
     def get_home_comics(self, page=1, size=20):
-        """获取首页/推荐漫画（人气排序）"""
+        """获取人气推荐漫画"""
         params = {
             'sortType': '2',     # 人气排序
-            'status': '0',       # 全部
-            'cate': '0',         # 全部
-            'zone': '0',         # 全部
-            'theme': '0',        # 全部
+            'status': '0',
+            'cate': '0',
+            'zone': '0',
+            'theme': '0',
             'page': str(page),
             'size': str(size),
         }
         data = self._request(f"{API_BASE}/comic/filter/list", params)
         if isinstance(data, dict):
             raw = data.get('comicList') or data.get('list') or []
-            # 统一字段名：filter/list 返回 id/name，其他接口返回 comic_id/title
             normalized = []
             for item in raw:
                 if isinstance(item, dict):
@@ -109,12 +103,38 @@ class ZaimanhuaReader:
             return data
         return []
 
+    def get_home_recommend(self):
+        """获取首页推荐漫画"""
+        sections = self._request(f"{API_BASE}/comic/recommend/index")
+        comics = []
+        if not isinstance(sections, list):
+            return comics
+        for section in sections:
+            if not isinstance(section, dict):
+                continue
+            for item in section.get('data') or []:
+                if not isinstance(item, dict):
+                    continue
+                if item.get('type') not in (None, 1):
+                    continue
+                comic_id = item.get('obj_id') or item.get('id')
+                if not comic_id:
+                    continue
+                comics.append({
+                    'comic_id': comic_id,
+                    'title': item.get('title') or item.get('name'),
+                    'cover': item.get('cover'),
+                    'authors': item.get('authors'),
+                    'status': item.get('status'),
+                })
+        return comics
+
     def get_rank_comics(self, page=1, size=20):
         """获取排行榜漫画"""
         params = {
             'tag_id': '0',
-            'by_time': '',       # 总排行
-            'rank_type': '0',    # 人气排序
+            'by_time': '',       # 默认排行
+            'rank_type': '0',    # 人气排行
             'page': str(page),
         }
         data = self._request(f"{API_BASE}/comic/rank/list", params)
@@ -130,12 +150,13 @@ class ZaimanhuaReader:
         return []
 
     def get_all_source_comics(self):
-        """获取首页 + 排行榜 + 最近更新的漫画，去重后返回"""
+        """获取所有来源漫画并去重"""
         all_comics = []
         seen_ids = set()
 
         sources = [
-            ("首页推荐", self.get_home_comics()),
+            ("首页推荐", self.get_home_recommend()),
+            ("人气推荐", self.get_home_comics()),
             ("排行榜", self.get_rank_comics()),
             ("最近更新", self.get_recent_updates()),
         ]
@@ -155,18 +176,12 @@ class ZaimanhuaReader:
         return all_comics
 
     def get_chapter_list(self, comic_id):
-        """获取漫画的章节列表
-
-        API 响应: { errno: 0, data: { data: { id, chapters: [...], canRead }, readingRecord } }
-        _request() 已剥离外层 data，返回的是 { data: {id, chapters, ...}, readingRecord }
-        所以需要再取 .data 才能拿到真正的详情对象
-        """
+        """获取漫画章节列表"""
         params = {'_v': '2.2.5'}
         data = self._request(f"{API_BASE}/comic/detail/{comic_id}", params)
         if not data or not isinstance(data, dict):
             return []
 
-        # _request 返回外层 data → 取 .data 得到漫画详情
         comic_info = data.get('data', {})
         if not isinstance(comic_info, dict):
             return []
@@ -185,11 +200,7 @@ class ZaimanhuaReader:
         return all_chapters
 
     def get_chapter_images(self, comic_id, chapter_id):
-        """获取章节的图片列表（用于翻页阅读）
-
-        实际 API 响应结构:
-        { errno: 0, data: { data: { page_url_hd: [...], page_url: [...], canRead, ... } } }
-        """
+        """获取章节图片列表"""
         params = {'_v': '2.2.5'}
         headers = {**self.headers, 'Platform': 'h5'}
         try:
@@ -200,7 +211,6 @@ class ZaimanhuaReader:
             if resp.status_code == 200:
                 data = resp.json()
                 if data.get('errno') == 0:
-                    # _request 会返回外层 data，这里直接解析
                     inner = data.get('data', {})
                     chapter_data = inner.get('data', {}) if isinstance(inner, dict) else {}
                     images = (chapter_data.get('page_url_hd')
@@ -213,7 +223,7 @@ class ZaimanhuaReader:
         return []
 
     def read_random_comics(self):
-        """核心逻辑：检查任务状态 -> 获取多源漫画 -> 随机选本 -> 随机选章 -> 读取图片"""
+        """执行随机阅读任务"""
         status = self.check_read_task_status()
         if status == 3:
             print("  阅读任务已完成 (status=3)，跳过")
@@ -326,7 +336,6 @@ def run_auto_read():
             print("Token 无效，跳过该账号。")
             continue
 
-        # 执行随机阅读
         reader.read_random_comics()
 
     return True
