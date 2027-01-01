@@ -38,7 +38,7 @@ def get_all_login_credentials():
 
 
 def mask_username(username):
-    """部分打码用户名，保留前2个字符便于识别账号"""
+    """部分打码用户名"""
     if not username:
         return "***"
     if len(username) <= 2:
@@ -170,7 +170,7 @@ def login_and_get_cookie(username, password, account_label=""):
 
 
 def get_valid_cookie(original_cookie_str, account_name="", account_index=None):
-    """获取有效的Cookie，如果原Cookie失效则尝试自动登录"""
+    """获取有效 Cookie，失效时自动登录"""
     from utils import validate_cookie
     
     print(f"\n{'='*50}")

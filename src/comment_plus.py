@@ -139,7 +139,6 @@ def pick_unique_comment(recent_comments):
     available = [c for c in COMMENTS if c not in recent_comments]
     if available:
         return random.choice(available)
-    # 全部用过后随机兜底
     return random.choice(COMMENTS)
 
 
@@ -313,7 +312,7 @@ def post_daily_comment(cookie_str, bind_phone=None):
 
 
 def check_comment_task_status(token):
-    # 状态：1 未完成，2 可领取，3 已完成
+    # 1=未完成，2=可领取，3=已完成
     try:
         task_result = get_task_list(token)
         if task_result and task_result.get('errno') == 0:

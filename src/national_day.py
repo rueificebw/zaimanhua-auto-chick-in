@@ -155,7 +155,7 @@ def do_share_task(token):
 
 
 def do_comment_task(token):
-    """祝福评论任务: 在活动页发送固定祝福语"""
+    """发送祝福评论"""
     print(f"  发送祝福评论: {COMMENT_CONTENT}")
     result = api_post(token, "/draw/add_comment", {"con": COMMENT_CONTENT, "source": 2})
     if result and result.get("errno") == 0:

@@ -51,7 +51,7 @@ def claim_all_pending_rewards(cookie_str):
 
 
 def run_read_task(cookie_str):
-    """执行阅读任务：获取多源漫画并随机阅读"""
+    """执行阅读任务"""
     print("\n=== 每日阅读任务 ===")
     reader = ZaimanhuaReader(cookie_str, debug=False)
     token = reader.get_token()
@@ -59,7 +59,6 @@ def run_read_task(cookie_str):
         print("  Token 无效，跳过阅读任务")
         return False
 
-    # 执行随机阅读（首页+排行榜+最近更新 -> 随机5本 -> 每本1章2页）
     success = reader.read_random_comics()
     return success
 
@@ -106,7 +105,7 @@ def run_account_daily_tasks(index, name, cookie_str):
         user_info = extract_user_info_from_cookies(cookie_str)
         bind_phone = user_info.get('bind_phone') if isinstance(user_info, dict) else None
         results = run_comment(cookie_str, bind_phone=bind_phone)
-        # 未绑定手机号跳过评论任务，不计为失败
+        # 未绑定手机号按跳过处理
         if results.get('skipped'):
             print("  评论任务已跳过（账号未绑定手机号）")
         elif not results.get('comment'):
@@ -148,7 +147,6 @@ def main():
         ok = run_account_daily_tasks(index, name, cookie_str)
         if not ok:
             all_success = False
-        # 账号之间稍作间隔，避免请求过快
         if index < len(cookies_list) - 1:
             print("\n等待 5 秒后切换下一个账号...")
             time.sleep(5)
