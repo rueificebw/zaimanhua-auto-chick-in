@@ -35,7 +35,7 @@ def claim_all_pending_rewards(cookie_str):
         status = task.get('status', 0)
         if status == 2 and task_id:
             print(f"  领取任务: {task_name} (ID: {task_id})")
-            success, result = claim_task_reward(token, task_id)
+            success, _ = claim_task_reward(token, task_id)
             if success:
                 print(f"    [OK] 领取成功")
                 claimed += 1

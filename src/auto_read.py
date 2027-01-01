@@ -19,9 +19,7 @@ class ZaimanhuaReader:
     """漫画阅读器"""
 
     def __init__(self, cookie_str, debug=False):
-        self.cookie_str = cookie_str
-        self.user_info = extract_user_info_from_cookies(cookie_str)
-        self.token = self.user_info.get('token')
+        self.token = extract_user_info_from_cookies(cookie_str).get('token')
         self.debug = debug
         self.headers = {
             'Authorization': f'Bearer {self.token}',
@@ -129,7 +127,7 @@ class ZaimanhuaReader:
                 })
         return comics
 
-    def get_rank_comics(self, page=1, size=20):
+    def get_rank_comics(self, page=1):
         """获取排行榜漫画"""
         params = {
             'tag_id': '0',
@@ -142,7 +140,7 @@ class ZaimanhuaReader:
             return data
         return []
 
-    def get_recent_updates(self, page=1, size=20):
+    def get_recent_updates(self, page=1):
         """获取最近更新漫画"""
         data = self._request(f"{API_BASE}/comic/update/list/0/{page}")
         if isinstance(data, list):

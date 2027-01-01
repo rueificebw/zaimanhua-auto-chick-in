@@ -361,7 +361,7 @@ def run_comment(cookie_str, bind_phone=None):
                     break
                 elif status == 2:
                     print(f"  [v] 评论任务已完成，尝试领取奖励...")
-                    success, result = claim_task_reward(token, task_id)
+                    success, _ = claim_task_reward(token, task_id)
                     if success:
                         print(f"  [OK] 奖励领取成功！")
                     break

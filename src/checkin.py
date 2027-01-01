@@ -1,70 +1,17 @@
-import os
 import time
 import requests
-from utils import extract_user_info_from_cookies, claim_task_reward, get_task_list, extract_tasks_from_response
+from utils import (
+    get_all_cookies,
+    extract_user_info_from_cookies,
+    claim_task_reward,
+    get_task_list,
+    extract_tasks_from_response,
+)
 
 MAX_RETRIES = 3
 CHECKIN_TASK_ID = 8
 VIP_TASK_ID = 16
 SIGN_IN_URL = "https://m.zaimanhua.com/lpi/v1/task/sign_in"
-
-
-def _make_account_label(default_label, cookie_str):
-    try:
-        user_info = extract_user_info_from_cookies(cookie_str)
-        if isinstance(user_info, dict):
-            name = user_info.get('nickname') or user_info.get('username')
-            if name:
-                return f"{default_label} ({name})"
-    except Exception:
-        pass
-    return default_label
-
-
-def get_all_cookies():
-    from dotenv import load_dotenv
-    load_dotenv()
-
-    cookies_list = []
-
-    single = os.environ.get('ZAIMANHUA_COOKIE')
-    if single and single.strip():
-        label = _make_account_label('默认账号', single)
-        cookies_list.append((label, single))
-
-    i = 1
-    while True:
-        cookie = os.environ.get(f'ZAIMANHUA_COOKIE_{i}')
-        if cookie and cookie.strip():
-            label = _make_account_label(f'账号 {i}', cookie)
-            cookies_list.append((label, cookie))
-            i += 1
-        else:
-            break
-
-    if not cookies_list:
-        username = os.environ.get('ZAIMANHUA_USERNAME')
-        password = os.environ.get('ZAIMANHUA_PASSWORD')
-        if username and username.strip() and password and password.strip():
-            cookies_list.append(('默认账号', ''))
-
-    max_index = 0
-    for key in os.environ.keys():
-        if key.startswith('ZAIMANHUA_USERNAME_'):
-            try:
-                index = int(key.split('_')[-1])
-                max_index = max(max_index, index)
-            except ValueError:
-                continue
-
-    for i in range(1, max_index + 1):
-        username = os.environ.get(f'ZAIMANHUA_USERNAME_{i}')
-        password = os.environ.get(f'ZAIMANHUA_PASSWORD_{i}')
-        if username and username.strip() and password and password.strip():
-            if i >= len(cookies_list):
-                cookies_list.append((f'账号 {i}', ''))
-
-    return cookies_list
 
 
 def claim_checkin_reward(cookie_str):
@@ -183,7 +130,7 @@ def checkin(cookie_str):
     for attempt in range(1, MAX_RETRIES + 1):
         print(f"尝试第 {attempt}/{MAX_RETRIES} 次...")
         try:
-            success, msg = checkin_via_api(token)
+            success, _ = checkin_via_api(token)
             if success:
                 return True
         except Exception as e:

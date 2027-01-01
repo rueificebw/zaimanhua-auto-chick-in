@@ -111,23 +111,21 @@ def get_all_cookies():
             cookies_list.append(('默认账号', ''))
     
     max_index = 0
-    for key in os.environ.keys():
+    for key in os.environ:
         if key.startswith('ZAIMANHUA_USERNAME_'):
             try:
                 index = int(key.split('_')[-1])
                 max_index = max(max_index, index)
             except ValueError:
                 continue
-    
+
     for i in range(1, max_index + 1):
         username = os.environ.get(f'ZAIMANHUA_USERNAME_{i}')
         password = os.environ.get(f'ZAIMANHUA_PASSWORD_{i}')
-        if username and username.strip() and password and password.strip():
-            if i >= len(cookies_list):
-                cookies_list.append((f'账号 {i}', ''))
-            elif not cookies_list[i][1]:
-                pass
-    
+        if (username and username.strip() and password and password.strip()
+                and i >= len(cookies_list)):
+            cookies_list.append((f'账号 {i}', ''))
+
     return cookies_list
 
 
@@ -177,58 +175,6 @@ def extract_tasks_from_response(task_result):
         return [t for t in tasks if isinstance(t, dict)]
 
     return []
-
-
-def print_task_status(cookie_str, label=""):
-    """打印任务状态"""
-    token = None
-    user_info = extract_user_info_from_cookies(cookie_str)
-    if isinstance(user_info, dict):
-        token = user_info.get('token')
-    if not token:
-        for item in cookie_str.split(';'):
-            item = item.strip()
-            if item.startswith('token='):
-                token = item[6:]
-                break
-
-    if not token:
-        print(f"  [{label}] 无法获取 token，跳过任务状态检查")
-        return
-
-    print(f"\n=== 任务状态 {label} ===")
-    task_result = get_task_list(token)
-
-    if task_result:
-        print(f"  API 响应: errno={task_result.get('errno')}")
-        if task_result.get('errno') == 0:
-            tasks = extract_tasks_from_response(task_result)
-
-            if tasks:
-                print(f"  任务数量: {len(tasks)}")
-                for task in tasks:
-                    task_id = task.get('id') or task.get('taskId')
-                    task_name = task.get('title') or task.get('name') or task.get('taskName', '未知')
-                    task_desc = task.get('desc', '')
-                    status = task.get('status', '?')
-
-                    status_desc = {1: '未完成', 2: '可领取', 3: '已完成'}.get(status, f'未知({status})')
-
-                    currency = task.get('currency', {})
-                    credits = currency.get('credits', 0) if isinstance(currency, dict) else 0
-
-                    print(f"    - [{task_id}] {task_name}: {status_desc}")
-                    if task_desc:
-                        print(f"        描述: {task_desc}")
-                    if credits:
-                        print(f"        奖励: {credits} 积分")
-            else:
-                data = task_result.get('data', {})
-                print(f"  原始数据: {json.dumps(data, ensure_ascii=False)[:500]}")
-        else:
-            print(f"  API 错误: {task_result.get('errmsg', '未知错误')}")
-    else:
-        print("  无法获取任务列表")
 
 
 def claim_task_reward(token, task_id):
@@ -299,14 +245,7 @@ def claim_rewards(cookie_str=None):
     token = None
     if cookie_str:
         user_info = extract_user_info_from_cookies(cookie_str)
-        if isinstance(user_info, dict):
-            token = user_info.get('token')
-        if not token:
-            for item in cookie_str.split(';'):
-                item = item.strip()
-                if item.startswith('token='):
-                    token = item[6:]
-                    break
+        token = user_info.get('token') if isinstance(user_info, dict) else None
 
     if not token:
         print("  无法获取 token，跳过领取")
@@ -333,7 +272,7 @@ def claim_rewards(cookie_str=None):
             print(f"  发现可领取任务: {task_name} (ID: {task_id})")
 
             if task_id:
-                success, result = claim_task_reward(token, task_id)
+                success, _ = claim_task_reward(token, task_id)
                 if success:
                     print(f"    [OK] 领取成功")
                     claimed_count += 1

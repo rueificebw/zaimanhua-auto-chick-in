@@ -2,6 +2,9 @@ import os
 import hashlib
 import json
 import requests
+from urllib.parse import quote
+
+from utils import validate_cookie
 
 
 def get_login_credentials(index=None):
@@ -16,34 +19,6 @@ def get_login_credentials(index=None):
     if not username or not password:
         return None, None
     return username, password
-
-
-def get_all_login_credentials():
-    """获取所有配置的登录凭据"""
-    credentials_list = []
-    
-    username, password = get_login_credentials(None)
-    if username and password:
-        credentials_list.append(('默认账号', username, password))
-    
-    i = 1
-    while True:
-        username, password = get_login_credentials(i)
-        if username and password:
-            credentials_list.append((f'账号 {i}', username, password))
-            i += 1
-        else:
-            break
-    return credentials_list
-
-
-def mask_username(username):
-    """部分打码用户名"""
-    if not username:
-        return "***"
-    if len(username) <= 2:
-        return username + "***"
-    return username[:2] + "***"
 
 
 def login_and_get_cookie(username, password, account_label=""):
@@ -144,7 +119,6 @@ def login_and_get_cookie(username, password, account_label=""):
             "isInUserWhitelist": user_data.get("isInUserWhitelist", False),
         }
 
-        from urllib.parse import quote
         lginfo_encoded = quote(json.dumps(lginfo, ensure_ascii=False))
 
         cookie_parts = [
@@ -154,7 +128,6 @@ def login_and_get_cookie(username, password, account_label=""):
         cookie_str = "; ".join(cookie_parts)
 
         print(f"{label_prefix}  验证Cookie有效性...")
-        from utils import validate_cookie
         is_valid, error_msg = validate_cookie(cookie_str)
 
         if is_valid:
@@ -171,8 +144,6 @@ def login_and_get_cookie(username, password, account_label=""):
 
 def get_valid_cookie(original_cookie_str, account_name="", account_index=None):
     """获取有效 Cookie，失效时自动登录"""
-    from utils import validate_cookie
-    
     print(f"\n{'='*50}")
     if account_name:
         print(f"账号: {account_name}")
