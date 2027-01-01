@@ -22,11 +22,11 @@
 
 | 功能 | 对应工作流 | 说明 |
 |-----|-----------|------|
-| 圣诞节活动抽奖 | Christmas Lottery | 自动完成分享/阅读/评论任务并抽奖 |
+| 元旦活动抽奖 | New Year Lottery | 自动完成分享/阅读/评论任务并抽奖 |
 
-> 活动页面: https://activity.zaimanhua.com/christmas-lottery/
+> 活动页面: https://activity.zaimanhua.com/new-year-lottery/
 >
-> 活动截止: 北京时间 2026-12-27 24:00
+> 活动截止: 北京时间 2027-01-03 24:00
 
 ## 配置 GitHub Secret
 
