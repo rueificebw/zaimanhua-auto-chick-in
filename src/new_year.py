@@ -19,6 +19,7 @@ if hasattr(sys.stderr, "reconfigure"):
         pass
 
 from auto_login import get_valid_cookie
+from checkin import claim_vip_reward
 from utils import get_all_cookies, extract_user_info_from_cookies
 
 ACTIVITY_BASE = "https://activity.zaimanhua.com/dApi"
@@ -328,6 +329,16 @@ def run_draw_lottery(token, draw_count):
     return results
 
 
+def has_vip_prize(results):
+    if not results:
+        return False
+    for prize in results:
+        name = (prize.get("name") or "") if isinstance(prize, dict) else ""
+        if "VIP" in name.upper():
+            return True
+    return False
+
+
 def print_draw_summary(results):
     print("\n" + "=" * 60)
     print("  抽奖结果汇总")
@@ -407,6 +418,11 @@ def run_account(index, name, cookie_str):
 
     results = run_draw_lottery(token, draw_count)
     print_draw_summary(results)
+
+    if has_vip_prize(results):
+        print("\n检测到抽奖获得VIP，开始检查VIP会员每日积分福利...")
+        claim_vip_reward(cookie_str)
+
     return True
 
 
