@@ -65,7 +65,9 @@ class ZaimanhuaReader:
             resp = requests.get(url, headers=self.headers, params=params, timeout=15)
             if resp.status_code == 200:
                 data = resp.json()
-                if data.get('errno') == 0:
+                if isinstance(data, list):
+                    return data
+                if data.get('errno') in (0, None):
                     return data.get('data')
                 elif self.debug:
                     print(f"  [DEBUG] API 错误: {data.get('errmsg')}")
